@@ -3,8 +3,6 @@ import 'package:comercioplus/core/auth/token_storage.dart';
 import 'package:comercioplus/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:comercioplus/features/auth/domain/entities/user.dart';
 
-
-
 class AuthProvider extends ChangeNotifier {
   final AuthRemoteDataSource _authDataSource = AuthRemoteDataSource();
   
@@ -12,19 +10,25 @@ class AuthProvider extends ChangeNotifier {
   String? _token;
   bool _isLoading = false;
   String? _error;
+  bool _isInitialized = false;
 
   User? get user => _user;
   String? get token => _token;
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isAuthenticated => _token != null && _user != null;
+  // Getter que faltaba
+  bool get isInitialized => _isInitialized;
   bool get isMerchant => _user?.role == 'comerciante' || _user?.role == 'merchant';
 
-  AuthProvider() {
-    _loadStoredUser();
-  }
+  // El constructor ahora está vacío para una inicialización segura.
+  AuthProvider({required TokenStorage tokenStorage});
 
-  Future<void> _loadStoredUser() async {
+  // Método público para cargar los datos del usuario después de que la app se inicie.
+  Future<void> initialize() async {
+    // Evita la re-inicialización.
+    if (_isInitialized) return;
+
     try {
       _token = await TokenStorage.getToken();
       final userData = await TokenStorage.getUser();
@@ -33,8 +37,10 @@ class AuthProvider extends ChangeNotifier {
         _user = User.fromJson(userData);
       }
     } catch (e) {
-      debugPrint('Error loading stored user: $e');
+      debugPrint('Error al cargar el usuario guardado: $e');
     } finally {
+      _isInitialized = true;
+      // Notifica a los listeners de forma segura después de la inicialización.
       notifyListeners();
     }
   }
@@ -49,7 +55,6 @@ class AuthProvider extends ChangeNotifier {
       
       debugPrint('📦 Respuesta completa login: $response');
       
-      // Extraer token
       String? token;
       if (response['token'] != null) {
         token = response['token'];
@@ -64,7 +69,6 @@ class AuthProvider extends ChangeNotifier {
         throw Exception('No se recibió token de autenticación');
       }
       
-      // Extraer datos del usuario
       Map<String, dynamic>? userData;
       if (response['user'] != null) {
         userData = response['user'];
@@ -111,7 +115,6 @@ class AuthProvider extends ChangeNotifier {
       
       debugPrint('📦 Respuesta completa registro: $response');
       
-      // Extraer token
       String? token;
       if (response['token'] != null) {
         token = response['token'];
@@ -126,7 +129,6 @@ class AuthProvider extends ChangeNotifier {
         throw Exception('No se recibió token de autenticación');
       }
       
-      // Extraer datos del usuario
       Map<String, dynamic>? userData;
       if (response['user'] != null) {
         userData = response['user'];

@@ -25,7 +25,6 @@ class ApiClient {
 
     _dio.interceptors.add(AuthInterceptor());
     _dio.interceptors.add(LoggingInterceptor());
-    _dio.interceptors.add(ErrorInterceptor());
     _dio.interceptors.add(RetryInterceptor(_dio));
   }
 
@@ -108,17 +107,18 @@ class ApiClient {
   }
 
   void _handleError(dynamic error) {
-    if (error is DioException) {
-      Logger.error('API Error: ${error.message}', error: error);
-    }
+    // El LoggingInterceptor ya se encarga de esto
   }
 }
 
-// AUTH INTERCEPTOR
+// --- AUTH INTERCEPTOR ---
 class AuthInterceptor extends Interceptor {
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // Este método se implementará cuando tengamos el token
+  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final token = await TokenStorage.getToken();
+    if (token != null) {
+      options.headers['Authorization'] = 'Bearer $token';
+    }
     handler.next(options);
   }
 
@@ -126,18 +126,21 @@ class AuthInterceptor extends Interceptor {
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     if (err.response?.statusCode == 401) {
       await TokenStorage.clearAll();
-      Logger.warning('Auth token expired or invalid');
+      Logger.warning('Token inválido o expirado. Almacenamiento limpiado.');
     }
     handler.next(err);
   }
 }
 
-// LOGGING INTERCEPTOR
+// --- LOGGING INTERCEPTOR (Corregido) ---
 class LoggingInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     if (kDebugMode) {
-      Logger.info('REQUEST: ${options.method} ${options.path}');
+      Logger.info('↗️ REQUEST: ${options.method} ${options.uri}');
+      if (options.data != null) {
+        Logger.debug('   Payload: ${options.data}');
+      }
     }
     handler.next(options);
   }
@@ -145,7 +148,11 @@ class LoggingInterceptor extends Interceptor {
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
     if (kDebugMode) {
-      Logger.info('RESPONSE: ${response.statusCode} ${response.requestOptions.path}');
+      // ¡CORREGIDO! Usamos Logger.info en lugar del inexistente Logger.success
+      Logger.info('↘️ RESPONSE: ${response.statusCode} ${response.requestOptions.uri}');
+      if (kDebugMode && response.data != null) {
+          Logger.debug('   Data: ${response.data}');
+      }
     }
     handler.next(response);
   }
@@ -153,13 +160,16 @@ class LoggingInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (kDebugMode) {
-      Logger.error('ERROR: ${err.response?.statusCode} ${err.message}');
+      Logger.error('‼️ ERROR: ${err.response?.statusCode} ${err.requestOptions.uri}');
+      if (err.response != null) {
+        Logger.error('   Data: ${err.response?.data}');
+      }
     }
     handler.next(err);
   }
 }
 
-// RETRY INTERCEPTOR
+// --- RETRY INTERCEPTOR ---
 class RetryInterceptor extends Interceptor {
   final Dio dio;
   int _retryCount = 0;
@@ -171,9 +181,8 @@ class RetryInterceptor extends Interceptor {
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     if (_shouldRetry(err) && _retryCount < _maxRetry) {
       _retryCount++;
-
+      Logger.warning('Reintentando... ($_retryCount/$_maxRetry)');
       await Future.delayed(Duration(seconds: 1 * _retryCount));
-
       try {
         final response = await dio.fetch(err.requestOptions);
         _retryCount = 0;
@@ -182,7 +191,6 @@ class RetryInterceptor extends Interceptor {
         return handler.next(err);
       }
     }
-
     _retryCount = 0;
     handler.next(err);
   }
@@ -192,14 +200,5 @@ class RetryInterceptor extends Interceptor {
         err.type == DioExceptionType.receiveTimeout ||
         err.type == DioExceptionType.unknown ||
         (err.response?.statusCode ?? 0) >= 500;
-  }
-}
-
-// ERROR INTERCEPTOR
-class ErrorInterceptor extends Interceptor {
-  @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    Logger.error('API Error: ${err.response?.statusCode} - ${err.message}');
-    handler.next(err);
   }
 }

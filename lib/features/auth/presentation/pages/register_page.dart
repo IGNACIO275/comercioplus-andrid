@@ -46,12 +46,7 @@ class _RegisterPageState extends State<RegisterPage> {
       );
 
       if (success && mounted) {
-        // Redireccionar según el rol del usuario
-        if (authProvider.isMerchant) {
-          context.go('/merchant/dashboard');
-        } else {
-          context.go('/client/home');
-        }
+        context.go('/login');
       }
     }
   }

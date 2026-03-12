@@ -16,6 +16,7 @@ class AuthRemoteDataSource {
         data: {
           'email': email,
           'password': password,
+          'device_name': 'mobile_app', // FIX: Added device_name for Sanctum
         },
       );
       
@@ -55,6 +56,7 @@ class AuthRemoteDataSource {
           'name': name,
           'email': email,
           'password': password,
+          'password_confirmation': password,
           'role': role,
         },
       );

@@ -18,7 +18,6 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isPasswordVisible = false;
   bool _rememberMe = false;
 
   @override
@@ -38,12 +37,9 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (success && mounted) {
-        // Redireccionar según el rol del usuario
         if (authProvider.isMerchant) {
-          // Aquí irá la ruta del merchant cuando la tengas
-          context.go('/merchant/dashboard');
+          context.go('/dashboard');
         } else {
-          // Aquí irá la ruta del cliente cuando la tengas
           context.go('/client/home');
         }
       }
@@ -64,24 +60,18 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header con logo y theme toggle
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Logo
-                    Container(
+                    SizedBox(
                       height: 40,
                       child: Image.asset(
                         isDark
                             ? 'assets/images/logo_horizontal_dark.png'
                             : 'assets/images/logo_horizontal_light.png',
-                        errorBuilder: (context, error, stackTrace) => Text(
+                        errorBuilder: (context, error, stackTrace) => const Text(
                           'ComercioPlus',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                          ),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary),
                         ),
                       ),
                     ),
@@ -91,62 +81,38 @@ class _LoginPageState extends State<LoginPage> {
                 
                 const SizedBox(height: 30),
                 
-                // Título principal
                 const Text(
-                  'Bienvenido a ComercioPlus',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'SpaceGrotesk',
-                  ),
+                  'Bienvenido de nuevo',
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, fontFamily: 'SpaceGrotesk'),
                 ),
                 
                 const SizedBox(height: 12),
                 
-                // Descripción
                 Text(
-                  'Conecta tu negocio con miles de clientes. Gestiona tu tienda online de manera simple y efectiva.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                    height: 1.5,
-                  ),
+                  'Ingresa tus credenciales para acceder a tu cuenta.',
+                  style: TextStyle(fontSize: 14, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary, height: 1.5),
                 ),
                 
                 const SizedBox(height: 30),
                 
-                // Título de sección
                 const Text(
                   'Iniciar Sesión',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'SpaceGrotesk',
-                  ),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, fontFamily: 'SpaceGrotesk'),
                 ),
                 
                 const SizedBox(height: 8),
                 
-                // Link a registro
                 Row(
                   children: [
                     Text(
                       '¿No tienes cuenta? ',
-                      style: TextStyle(
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                      ),
+                      style: TextStyle(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        context.go('/register');
-                      },
-                      child: Text(
+                      onTap: () => context.go('/register'),
+                      child: const Text(
                         'Regístrate aquí',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                          decoration: TextDecoration.underline,
-                        ),
+                        style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
                       ),
                     ),
                   ],
@@ -154,7 +120,6 @@ class _LoginPageState extends State<LoginPage> {
                 
                 const SizedBox(height: 30),
                 
-                // Mostrar error si existe
                 if (authProvider.error != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -179,12 +144,10 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 20),
                 ],
                 
-                // Formulario
                 Form(
                   key: _formKey,
                   child: Column(
                     children: [
-                      // Email
                       CustomInputField(
                         label: 'Correo Electrónico',
                         hint: 'fredyl@gmail.com',
@@ -192,51 +155,29 @@ class _LoginPageState extends State<LoginPage> {
                         keyboardType: TextInputType.emailAddress,
                         prefixIcon: const Icon(Icons.email_outlined),
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Ingresa tu correo';
-                          }
-                          if (!value.contains('@') || !value.contains('.')) {
-                            return 'Ingresa un correo válido';
-                          }
+                          if (value == null || value.isEmpty) return 'Ingresa tu correo';
+                          if (!value.contains('@') || !value.contains('.')) return 'Ingresa un correo válido';
                           return null;
                         },
                       ),
                       
                       const SizedBox(height: 20),
                       
-                      // Password
                       CustomInputField(
                         label: 'Contraseña',
                         hint: '●●●●●●●',
                         controller: _passwordController,
-                        obscureText: !_isPasswordVisible,
+                        obscureText: true, // El widget se encarga del icono
                         prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _isPasswordVisible
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _isPasswordVisible = !_isPasswordVisible;
-                            });
-                          },
-                        ),
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Ingresa tu contraseña';
-                          }
-                          if (value.length < 6) {
-                            return 'La contraseña debe tener al menos 6 caracteres';
-                          }
+                          if (value == null || value.isEmpty) return 'Ingresa tu contraseña';
+                          if (value.length < 6) return 'La contraseña debe tener al menos 6 caracteres';
                           return null;
                         },
                       ),
                       
                       const SizedBox(height: 16),
                       
-                      // Recordarme y Olvidé contraseña
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -244,29 +185,18 @@ class _LoginPageState extends State<LoginPage> {
                             children: [
                               Checkbox(
                                 value: _rememberMe,
-                                onChanged: (value) {
-                                  setState(() {
-                                    _rememberMe = value ?? false;
-                                  });
-                                },
+                                onChanged: (value) => setState(() => _rememberMe = value ?? false),
                                 activeColor: AppColors.primary,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                               ),
                               const Text('Recordarme'),
                             ],
                           ),
                           TextButton(
-                            onPressed: () {
-                              // Navegar a recuperar contraseña
-                            },
+                            onPressed: () {},
                             child: const Text(
                               '¿Olvidaste tu contraseña?',
-                              style: TextStyle(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -274,9 +204,8 @@ class _LoginPageState extends State<LoginPage> {
                       
                       const SizedBox(height: 30),
                       
-                      // Botón de login
                       CustomButton(
-                        label: authProvider.isLoading ? 'Iniciando...' : 'Iniciar Sesión',
+                        label: authProvider.isLoading ? 'Iniciando...' : 'Iniciar Sesión', // CORREGIDO: label en vez de text
                         onPressed: _handleLogin,
                         type: ButtonType.primary,
                         isLoading: authProvider.isLoading,
